@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { Navigate, NavLink, Outlet, useOutletContext } from "react-router-dom";
 import { Show, UserButton, useAuth } from "@clerk/react";
 import { useQuery } from "@tanstack/react-query";
-import { Inbox, FileText, FolderTree, Image, LayoutDashboard, ListOrdered, Settings, Users, PenSquare, ExternalLink, Clock } from "lucide-react";
+import { Inbox, FileText, FolderTree, Image, LayoutDashboard, ListOrdered, Settings, Users, PenSquare, ExternalLink, Clock, Search } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { apiGet, setTokenGetter } from "@/libs/api";
 import { cn } from "@/libs/utils";
@@ -17,7 +17,8 @@ const NAV = [
     { to: "/admin/lists", label: "Manage Lists", icon: ListOrdered, end: false, admin: true, id: "lists" },
     { to: "/admin/media", label: "Gallery", icon: Image, end: false, admin: false, id: "media" },
     { to: "/admin/users", label: "Users & Authors", icon: Users, end: false, admin: true, id: "users" },
-    { to: "/admin/settings", label: "Settings & SEO", icon: Settings, end: false, admin: true, id: "settings" },
+    { to: "/admin/settings", label: "Settings", icon: Settings, end: false, admin: true, id: "settings" },
+    { to: "/admin/seo", label: "SEO Manager", icon: Search, end: false, admin: true, id: "seo" },
 ];
 function Console() {
     const { getToken } = useAuth();

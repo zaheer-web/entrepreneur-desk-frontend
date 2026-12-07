@@ -35,6 +35,8 @@ function setLink(rel, href) {
 /** Per-page head tags: title, description, canonical, robots, Open Graph, Twitter, JSON-LD. */
 export function useSeo(input = {}) {
     const { data: s } = useSettings();
+    const { data: savedSeo } = useQuery({ queryKey: ["seo-page", typeof window !== "undefined" ? window.location.pathname : ""], queryFn: () => apiGet(`/seo?path=${encodeURIComponent(window.location.pathname)}`), enabled: typeof window !== "undefined", staleTime: 60_000 });
+    const seo = { ...input, ...(savedSeo || {}), type: input.type || savedSeo?.type, title: savedSeo?.title || input.title, description: savedSeo?.description || input.description, image: savedSeo?.ogImage || savedSeo?.og_image || input.image, canonical: savedSeo?.canonicalUrl || savedSeo?.canonical_url || input.canonical, keywords: Array.isArray(savedSeo?.metaKeywords) ? savedSeo.metaKeywords.join(", ") : (savedSeo?.metaKeywords || input.keywords), ogTitle: savedSeo?.ogTitle || input.ogTitle, ogDescription: savedSeo?.ogDescription || input.ogDescription, twitterTitle: savedSeo?.twitterTitle || input.twitterTitle, twitterDescription: savedSeo?.twitterDescription || input.twitterDescription };
    const ready = input?.ready !== false;
     useEffect(() => {
         if (!ready)
@@ -42,42 +44,42 @@ export function useSeo(input = {}) {
         const site = s?.site_title || "Entrepreneur Desk";
         const origin = (s?.site_url || window.location.origin).replace(/\/$/, "");
         const url = `${origin}${window.location.pathname}${window.location.search}`;
-        const title = input.title ? `${input.title} | ${site}` : `${site}${s?.tagline ? ` — ${s.tagline}` : ""}`;
-        const description = input.description || s?.site_description || "";
-        const image = abs(origin, input.image || s?.default_og_image || "");
+        const title = seo.title ? `${seo.title} | ${site}` : `${site}${s?.tagline ? ` — ${s.tagline}` : ""}`;
+        const description = seo.description || s?.site_description || "";
+        const image = abs(origin, seo.image || s?.default_og_image || "");
         document.title = title;
         setMeta("name", "description", description);
-        setMeta("name", "keywords", input.keywords || s?.meta_keywords || "");
-        setMeta("name", "robots", input.noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large");
-        setLink("canonical", input.canonical || url);
+        setMeta("name", "keywords", seo.keywords || s?.meta_keywords || "");
+        setMeta("name", "robots", seo.noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large");
+        setLink("canonical", seo.canonical || url);
         setMeta("property", "og:site_name", site);
-        setMeta("property", "og:type", input.type || "website");
-        setMeta("property", "og:title", input.title || title);
-        setMeta("property", "og:description", description);
-        setMeta("property", "og:url", input.canonical || url);
+        setMeta("property", "og:type", seo.type || "website");
+        setMeta("property", "og:title", seo.ogTitle || seo.title || title);
+        setMeta("property", "og:description", seo.ogDescription || description);
+        setMeta("property", "og:url", seo.canonical || url);
         setMeta("property", "og:image", image);
         setMeta("name", "twitter:card", image ? "summary_large_image" : "summary");
         setMeta("name", "twitter:site", s?.twitter_handle || "");
-        setMeta("name", "twitter:title", input.title || title);
-        setMeta("name", "twitter:description", description);
+        setMeta("name", "twitter:title", seo.twitterTitle || seo.title || title);
+        setMeta("name", "twitter:description", seo.twitterDescription || description);
         setMeta("name", "twitter:image", image);
-        setMeta("property", "article:published_time", input.publishedAt || "");
-        setMeta("property", "article:modified_time", input.modifiedAt || "");
+        setMeta("property", "article:published_time", seo.publishedAt || "");
+        setMeta("property", "article:modified_time", seo.modifiedAt || "");
         const org = { "@type": "Organization", name: s?.organization_name || site, url: origin, ...(s?.logo_url ? { logo: { "@type": "ImageObject", url: abs(origin, s.logo_url) } } : {}) };
-        const ld = input.type === "article"
+        const ld = seo.schema || (seo.type === "article"
             ? {
                 "@context": "https://schema.org",
-                "@type": input.schemaType || "Article",
-                headline: input.title,
+                "@type": seo.schemaType || "Article",
+                headline: seo.title,
                 description,
                 image: image ? [image] : undefined,
-                datePublished: input.publishedAt,
-                dateModified: input.modifiedAt || input.publishedAt,
-                author: input.author ? { "@type": "Person", name: input.author } : undefined,
+                datePublished: seo.publishedAt,
+                dateModified: seo.modifiedAt || seo.publishedAt,
+                author: seo.author ? { "@type": "Person", name: seo.author } : undefined,
                 publisher: org,
-                mainEntityOfPage: { "@type": "WebPage", "@id": input.canonical || url },
+                mainEntityOfPage: { "@type": "WebPage", "@id": seo.canonical || url },
             }
-            : { "@context": "https://schema.org", "@type": "WebSite", name: site, url: origin, publisher: org };
+            : { "@context": "https://schema.org", "@type": "WebSite", name: site, url: origin, publisher: org });
         let script = document.head.querySelector("script[data-seo-jsonld]");
         if (!script) {
             script = document.createElement("script");
@@ -86,7 +88,7 @@ export function useSeo(input = {}) {
             document.head.appendChild(script);
         }
         script.textContent = JSON.stringify(ld);
-    }, [ready, s, input.title, input.description, input.image, input.type, input.canonical, input.noindex, input.publishedAt, input.modifiedAt, input.author, input.schemaType, input.keywords]);
+    }, [ready, s, savedSeo, input]);
 }
 /** Site-wide head: favicon, search-console verification, analytics. */
 export function useSiteHead() {
