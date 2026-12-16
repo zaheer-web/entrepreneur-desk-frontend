@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, MapPin, Search } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronDown, MapPin, Search } from "lucide-react";
 import { useList, useLists } from "@/libs/queries";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   EmptyNote,
   Eyebrow,
@@ -161,8 +155,7 @@ function ListsOverview({ lists, loading, onSelect }) {
 function ListDetail({ list, entries, loading, onBack }) {
   const [q, setQ] = useState("");
   const [industry, setIndustry] = useState("All");
-  const [selected, setSelected] = useState(null);
-
+  const [openRank, setOpenRank] = useState(null);
   const industries = useMemo(
     () => ["All", ...Array.from(new Set(entries.map((entry) => entry.industry).filter(Boolean))).sort()],
     [entries]
@@ -179,146 +172,225 @@ function ListDetail({ list, entries, loading, onBack }) {
   });
 
   return (
-    <>
+    <main className="min-h-screen bg-background">
+      {/* List masthead */}
       <section className="relative overflow-hidden border-b border-hairline">
         {list.cover_image && (
           <div className="absolute inset-0">
-            <img src={resolveMediaUrl(list.cover_image)} alt="" className="h-full w-full object-cover opacity-20" />
-            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/95 to-background/75" />
+            <img
+              src={resolveMediaUrl(list.cover_image)}
+              alt=""
+              className="h-full w-full object-cover opacity-[0.16]"
+              onError={(event) => { event.currentTarget.style.display = "none"; }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/95 to-background/80" />
           </div>
         )}
         <div className="pointer-events-none absolute -left-40 top-0 h-full w-2/3 bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.10),transparent_65%)]" />
-        <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 lg:px-8">
+        <div className="relative mx-auto max-w-7xl px-4 pb-14 pt-10 sm:px-6 sm:pb-20 lg:px-8">
           <button
             type="button"
             onClick={onBack}
-            className="mb-9 inline-flex items-center gap-2 text-sm font-medium text-zinc-400 transition hover:text-[#e7cc70]"
+            className="mb-12 inline-flex items-center gap-2 font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-muted-foreground transition hover:text-gold"
             data-testid="lists-back-button"
           >
-            <ArrowLeft className="size-4" /> Back to all lists
+            <ArrowLeft className="size-4" /> All Lists
           </button>
-          <Eyebrow>The Lists · {list.year}</Eyebrow>
+
+          <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-gold">
+            {list.year} Edition
+          </p>
           <div className="mt-5 grid gap-8 lg:grid-cols-12 lg:items-end">
-            <h1 className="font-heading text-5xl font-semibold leading-[0.95] tracking-tight text-white sm:text-7xl lg:col-span-8" data-testid="list-title">
+            <h1
+              className="font-heading text-5xl font-semibold leading-[0.94] tracking-tight text-white sm:text-7xl lg:col-span-8"
+              data-testid="list-title"
+            >
               {list.title}
             </h1>
-            <p className="font-serif text-lg italic leading-relaxed text-muted-foreground lg:col-span-4" data-testid="list-description">
-              {list.description}
-            </p>
+            <div className="lg:col-span-4">
+              <p className="font-serif text-lg italic leading-relaxed text-muted-foreground" data-testid="list-description">
+                {list.description}
+              </p>
+              <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.22em] text-zinc-500">
+                {entries.length} {entries.length === 1 ? "Honouree" : "Honourees"}
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-6 lg:px-8">
-        <div className="sticky top-16 z-20 -mx-4 flex flex-col gap-4 border-b border-hairline bg-background/90 px-4 py-4 backdrop-blur-xl sm:-mx-6 sm:px-6 md:flex-row md:items-center md:justify-between lg:-mx-8 lg:px-8">
-          <div className="flex flex-wrap gap-2" data-testid="list-industry-filters">
-            {industries.map((item) => (
-              <button
-                key={item}
-                onClick={() => setIndustry(item)}
-                className={cn(
-                  "rounded-full border px-3.5 py-1 text-xs transition",
-                  industry === item
-                    ? "border-gold bg-gold text-ink"
-                    : "border-hairline text-muted-foreground hover:border-gold/50 hover:text-white"
-                )}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-          <label className="flex items-center gap-2 border-b border-white/20 pb-1.5 focus-within:border-gold md:w-72">
-            <Search className="size-4 text-gold" />
-            <input
-              value={q}
-              onChange={(event) => setQ(event.target.value)}
-              placeholder="Search name, company, country"
-              className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 focus:outline-none"
-              data-testid="list-search-input"
-            />
-          </label>
-        </div>
-
-        <p className="mb-8 mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-500" data-testid="list-results-count">
-          Showing {filtered.length} of {entries.length} entries
-        </p>
-
-        {loading ? (
-          <div className="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-5">
-            {Array.from({ length: 10 }).map((_, index) => <SkeletonBlock key={index} className="aspect-[3/4]" />)}
-          </div>
-        ) : filtered.length === 0 ? (
-          <EmptyNote testId="list-empty-state">No entries match this filter.</EmptyNote>
-        ) : (
-          <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-3 lg:grid-cols-5" data-testid="list-grid">
-            {filtered.map((entry, index) => (
-              <button key={`${entry.rank ?? index}-${entry.name}`} onClick={() => setSelected(entry)} className="group text-left" data-testid={`list-entry-${entry.rank ?? index + 1}`}>
-                <div className="relative aspect-[3/4] overflow-hidden bg-card">
-                  {entry.image ? (
-                    <img src={resolveMediaUrl(entry.image)} alt={entry.name} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-full w-full object-cover grayscale transition-[filter,transform] duration-700 ease-out group-hover:scale-105 group-hover:grayscale-0" />
-                  ) : (
-                    <div className="grid h-full place-items-center bg-zinc-900 font-heading text-4xl text-[#d4af37]">{entry.name?.slice(0, 1)}</div>
-                  )}
-                  <span className="absolute left-3 top-3 font-heading text-3xl italic text-white mix-blend-difference">{String(entry.rank ?? index + 1).padStart(2, "0")}</span>
-                  <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink/80 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                </div>
-                <p className="mt-4 font-heading text-lg leading-tight text-white transition-colors group-hover:text-gold-soft">{entry.name}</p>
-                <p className="mt-1 text-[13px] text-muted-foreground">{entry.company}</p>
-                <div className="mt-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.15em] text-zinc-500">
-                  {entry.age != null && <><span className="text-gold">{entry.age}</span><span>·</span></>}
-                  <span>{entry.industry}</span>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-24 grid gap-6 border border-gold/30 bg-[linear-gradient(135deg,rgba(212,175,55,0.08),transparent_60%)] p-8 sm:p-12 md:grid-cols-12 md:items-center">
-          <div className="md:col-span-8">
-            <Eyebrow>Nominations open</Eyebrow>
-            <p className="mt-3 font-heading text-3xl leading-tight text-white sm:text-4xl">Know someone who belongs on next year&apos;s list?</p>
-          </div>
-          <div className="md:col-span-4 md:text-right">
-            <Link to="/get-featured" className="inline-flex items-center gap-2 rounded-full bg-gold px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-ink transition-colors hover:bg-gold-hover">
-              Nominate <ArrowUpRight className="size-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent className="max-w-2xl gap-0 overflow-hidden rounded-sm border-hairline bg-popover p-0 sm:max-w-2xl" data-testid="list-entry-dialog">
-          {selected && (
-            <div className="grid sm:grid-cols-2">
-              <div className="aspect-[3/4] bg-zinc-900 sm:aspect-auto">
-                {selected.image && <img src={resolveMediaUrl(selected.image)} alt={selected.name} onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-full w-full object-cover" />}
+      {/* Accordion list */}
+      <section className="bg-background">
+        <div className="mx-auto max-w-7xl px-4 pb-24 pt-5 sm:px-6 lg:px-8">
+          <div className="mb-7 flex flex-col gap-5 border-b border-hairline pb-5 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-gold">The Honourees</p>
+              <p className="mt-2 text-sm text-muted-foreground">Select a name to explore their profile.</p>
+            </div>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap gap-2" data-testid="list-industry-filters">
+                {industries.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => { setIndustry(item); setOpenRank(null); }}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-wider transition",
+                      industry === item
+                        ? "border-gold bg-gold text-ink"
+                        : "border-hairline text-muted-foreground hover:border-gold/50 hover:text-white"
+                    )}
+                  >
+                    {item}
+                  </button>
+                ))}
               </div>
-              <div className="flex flex-col p-8">
-                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-gold">No. {String(selected.rank ?? "").padStart(2, "0")} · {selected.industry}</p>
-                <DialogTitle className="mt-4 font-heading text-3xl font-semibold leading-tight text-white" data-testid="list-dialog-name">{selected.name}</DialogTitle>
-                <p className="mt-1 text-muted-foreground">{selected.age != null ? `${selected.age} · ` : ""}Founder, {selected.company}</p>
-                <DialogDescription className="mt-6 font-serif text-lg italic leading-relaxed text-zinc-300">{selected.highlight}</DialogDescription>
-                <div className="mt-auto grid grid-cols-2 gap-4 border-t border-hairline pt-6">
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">Milestone</p>
-                    <p className="mt-1 font-heading text-lg text-gold">{selected.metric || "—"}</p>
-                  </div>
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">Based in</p>
-                    <p className="mt-1 flex items-center gap-1 text-white"><MapPin className="size-3.5 text-gold" />{selected.country || "—"}</p>
-                  </div>
-                </div>
-                {selected.post_slug && (
-                  <Link to={`/story/${selected.post_slug}`} className="mt-6 inline-flex items-center gap-2 self-start rounded-full bg-gold px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.15em] text-ink hover:bg-gold-hover">
-                    Read the story <ArrowUpRight className="size-4" />
-                  </Link>
-                )}
-              </div>
+              <label className="flex items-center gap-2 border-b border-white/20 pb-2 focus-within:border-gold sm:w-64">
+                <Search className="size-4 shrink-0 text-gold" />
+                <input
+                  value={q}
+                  onChange={(event) => { setQ(event.target.value); setOpenRank(null); }}
+                  placeholder="Search honourees"
+                  className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 focus:outline-none"
+                  data-testid="list-search-input"
+                />
+              </label>
+            </div>
+          </div>
+
+          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500" data-testid="list-results-count">
+            Showing {filtered.length} of {entries.length} honourees
+          </p>
+
+          {loading ? (
+            <div className="space-y-5">
+              {Array.from({ length: 5 }).map((_, index) => <SkeletonBlock key={index} className="h-24 w-full" />)}
+            </div>
+          ) : filtered.length === 0 ? (
+            <EmptyNote testId="list-empty-state">No honourees match this filter.</EmptyNote>
+          ) : (
+            <div className="border-t border-hairline" data-testid="list-accordion">
+              {filtered.map((entry, index) => {
+                const rank = entry.rank ?? index + 1;
+                const isOpen = openRank === rank;
+                const role = entry.highlight || [entry.industry, entry.company].filter(Boolean).join(" — ");
+                return (
+                  <article key={`${rank}-${entry.name}`} className="border-b border-hairline" data-testid={`list-accordion-item-${rank}`}>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenRank(isOpen ? null : rank)}
+                      className="group grid w-full grid-cols-[58px_minmax(0,1fr)_32px] items-center gap-4 py-7 text-left sm:grid-cols-[92px_minmax(0,1fr)_40px] sm:gap-6 sm:py-8"
+                      data-testid={`list-accordion-toggle-${rank}`}
+                    >
+                      <span className={cn(
+                        "font-heading text-4xl leading-none transition-colors sm:text-5xl",
+                        isOpen ? "text-gold" : "text-zinc-600 group-hover:text-gold/80"
+                      )}>
+                        {String(rank).padStart(2, "0")}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-heading text-2xl leading-tight text-white transition-colors group-hover:text-gold-soft sm:text-3xl">
+                          {entry.name}
+                        </span>
+                        <span className="mt-2 block truncate font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground sm:text-[10px]">
+                          {[entry.company, entry.industry].filter(Boolean).join(" — ") || "Featured Honouree"}
+                        </span>
+                      </span>
+                      <span className={cn(
+                        "grid size-8 place-items-center rounded-full border transition-all sm:size-9",
+                        isOpen ? "rotate-180 border-gold bg-gold text-ink" : "border-hairline text-muted-foreground group-hover:border-gold group-hover:text-gold"
+                      )}>
+                        <ChevronDown className="size-4" />
+                      </span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="grid gap-7 pb-9 pl-[74px] pr-2 sm:grid-cols-[minmax(240px,365px)_minmax(0,1fr)] sm:gap-10 sm:pb-12 sm:pl-[116px] sm:pr-12">
+                        <div className="relative aspect-[4/5] max-w-[365px] overflow-hidden bg-card">
+                          {entry.image ? (
+                            <img
+                              src={resolveMediaUrl(entry.image)}
+                              alt={entry.name}
+                              className="h-full w-full object-cover grayscale transition duration-700 hover:grayscale-0"
+                              onError={(event) => { event.currentTarget.style.display = "none"; }}
+                            />
+                          ) : (
+                            <div className="grid h-full place-items-center bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.14),transparent_65%),#171717]">
+                              <span className="font-heading text-7xl text-gold">{entry.name?.slice(0, 1) || "?"}</span>
+                            </div>
+                          )}
+                          <span className="absolute bottom-3 left-3 bg-black/75 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-gold">
+                            No. {String(rank).padStart(2, "0")}
+                          </span>
+                        </div>
+
+                        <div className="flex min-h-full flex-col items-start justify-center py-1 sm:py-5">
+                          <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-gold">
+                            {entry.industry || "Featured Honouree"}
+                          </p>
+                          <h2 className="mt-3 font-heading text-3xl font-semibold leading-tight text-white sm:text-4xl">
+                            {entry.name}
+                          </h2>
+                          {entry.company && <p className="mt-2 text-sm text-muted-foreground">{entry.company}</p>}
+                          {entry.highlight && (
+                            <p className="mt-6 max-w-2xl font-serif text-lg italic leading-relaxed text-zinc-300">
+                              {entry.highlight}
+                            </p>
+                          )}
+
+                          <div className="mt-7 grid w-full max-w-xl grid-cols-2 gap-x-8 gap-y-5 border-t border-hairline pt-5">
+                            {entry.metric && (
+                              <div>
+                                <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-zinc-500">Milestone</p>
+                                <p className="mt-2 text-sm text-white">{entry.metric}</p>
+                              </div>
+                            )}
+                            {entry.country && (
+                              <div>
+                                <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-zinc-500">Based in</p>
+                                <p className="mt-2 flex items-center gap-2 text-sm text-white"><MapPin className="size-3.5 text-gold" />{entry.country}</p>
+                              </div>
+                            )}
+                            {entry.age != null && (
+                              <div>
+                                <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-zinc-500">Age</p>
+                                <p className="mt-2 text-sm text-white">{entry.age}</p>
+                              </div>
+                            )}
+                          </div>
+
+                          {entry.post_slug && (
+                            <Link
+                              to={`/story/${entry.post_slug}`}
+                              className="mt-7 inline-flex items-center gap-2 border-b border-gold pb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-gold transition hover:text-gold-soft"
+                            >
+                              Read the story <ArrowUpRight className="size-4" />
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
             </div>
           )}
-        </DialogContent>
-      </Dialog>
-    </>
+
+          <div className="mt-20 grid gap-6 border border-gold/30 bg-[linear-gradient(135deg,rgba(212,175,55,0.08),transparent_60%)] p-8 sm:p-12 md:grid-cols-12 md:items-center">
+            <div className="md:col-span-8">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-gold">Nominations open</p>
+              <p className="mt-3 font-heading text-3xl leading-tight text-white sm:text-4xl">Know someone who belongs on next year&apos;s list?</p>
+            </div>
+            <div className="md:col-span-4 md:text-right">
+              <Link to="/get-featured" className="inline-flex items-center gap-2 rounded-full bg-gold px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-ink transition-colors hover:bg-gold-hover">
+                Nominate <ArrowUpRight className="size-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }
 
