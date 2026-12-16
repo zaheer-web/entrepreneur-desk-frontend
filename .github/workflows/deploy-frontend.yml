@@ -22,35 +22,69 @@ jobs:
           port: 22
 
           script: |
-            echo "Starting Frontend Deployment..."
+            set -Eeuo pipefail
+
+            echo "======================================"
+            echo "Starting Frontend Deployment"
+            echo "======================================"
 
             cd /var/www/entrepreneur-desk/frontend
 
-            git pull origin main
+            echo "STEP 1: Fetching Latest GitHub Code"
 
-            echo "Creating Frontend Environment..."
+            git fetch origin main
+
+            git reset --hard origin/main
+
+            echo "Latest Commit:"
+            git log -1 --oneline
+
+            echo "STEP 2: Creating Production Environment"
 
             cat > .env.production << 'EOF'
-            VITE_CLERK_PUBLISHABLE_KEY=pk_test_bW92ZWQtZG9lLTkwNTEuY2xlcmsuYWNjb3VudHMuZGV2JA
-            
+            VITE_CLERK_PUBLISHABLE_KEY=YOUR_PRODUCTION_CLERK_PUBLISHABLE_KEY
             VITE_API_URL=https://api.entrepreneurdesk.co/api
             VITE_API_PROXY=https://api.entrepreneurdesk.co
             EOF
 
-            echo "Installing Dependencies..."
+            echo "STEP 3: Installing Dependencies"
 
-            npm install
+            npm ci
 
-            echo "Building Frontend..."
+            echo "STEP 4: Building Frontend"
+
+            rm -rf dist
 
             npm run build
 
-            echo "Starting Frontend on Port 3080..."
+            if [ ! -f dist/index.html ]; then
+              echo "ERROR: Frontend build failed!"
+              exit 1
+            fi
+
+            echo "STEP 5: Checking Build Files"
+
+            ls -lah dist/
+
+            echo "STEP 6: Restarting Frontend"
 
             pm2 delete entrepreneur-desk-frontend || true
 
-            pm2 serve dist 3080 --spa --name entrepreneur-desk-frontend
+            pm2 serve /var/www/entrepreneur-desk/frontend/dist 3080 \
+              --spa \
+              --name entrepreneur-desk-frontend
 
             pm2 save
 
-            echo "Frontend Deployment Successful!"
+            echo "STEP 7: Checking Frontend Health"
+
+            sleep 3
+
+            curl -f http://127.0.0.1:3080/ -o /dev/null
+
+            echo "======================================"
+            echo "FRONTEND DEPLOYMENT SUCCESSFUL!"
+            echo "======================================"
+
+            echo "Deployed Commit:"
+            git rev-parse HEAD
